@@ -1,0 +1,347 @@
+"use client";
+
+import { useState } from "react";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+
+interface SessionConfig {
+    targetCompany: string;
+    targetRole: string;
+    seniorityLevel: string;
+    interviewType: string;
+}
+
+const COMPANY_OPTIONS = [
+    { value: "faang", label: "FAANG", desc: "Google, Meta, Amazon, Apple, Netflix" },
+    { value: "startup", label: "Startup", desc: "Early-stage, fast-paced environment" },
+    { value: "enterprise", label: "Enterprise", desc: "Large-scale corporate tech" },
+    { value: "unicorn", label: "Unicorn", desc: "High-growth pre-IPO companies" },
+    { value: "consultancy", label: "Consultancy", desc: "Tech consulting firms" },
+];
+
+const ROLE_OPTIONS = [
+    { value: "backend", label: "Backend", icon: "⚙️" },
+    { value: "frontend", label: "Frontend", icon: "🎨" },
+    { value: "fullstack", label: "Full-Stack", icon: "🔗" },
+    { value: "devops", label: "DevOps / SRE", icon: "☁️" },
+    { value: "data-ml", label: "Data / ML", icon: "📊" },
+];
+
+const SENIORITY_OPTIONS = [
+    { value: "junior", label: "Junior", color: "bg-green-500/20 text-green-400 border-green-500/30" },
+    { value: "mid", label: "Mid-Level", color: "bg-blue-500/20 text-blue-400 border-blue-500/30" },
+    { value: "senior", label: "Senior", color: "bg-purple-500/20 text-purple-400 border-purple-500/30" },
+    { value: "staff", label: "Staff", color: "bg-amber-500/20 text-amber-400 border-amber-500/30" },
+    { value: "principal", label: "Principal", color: "bg-rose-500/20 text-rose-400 border-rose-500/30" },
+];
+
+const INTERVIEW_TYPE_OPTIONS = [
+    {
+        value: "technical",
+        label: "Technical Coding",
+        desc: "DSA, system design, and live coding challenges",
+        icon: "💻",
+    },
+    {
+        value: "behavioral",
+        label: "HR Behavioral",
+        desc: "Situational questions, culture fit, leadership",
+        icon: "🗣️",
+    },
+];
+
+export function SessionConfigForm() {
+    const [config, setConfig] = useState<SessionConfig>({
+        targetCompany: "",
+        targetRole: "",
+        seniorityLevel: "",
+        interviewType: "",
+    });
+    const [isSubmitted, setIsSubmitted] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
+
+    const isValid =
+        config.targetCompany &&
+        config.targetRole &&
+        config.seniorityLevel &&
+        config.interviewType;
+
+    const handleSubmit = async () => {
+        if (!isValid) return;
+        setIsLoading(true);
+        // Simulate processing
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        setIsSubmitted(true);
+        setIsLoading(false);
+    };
+
+    const handleReset = () => {
+        setConfig({
+            targetCompany: "",
+            targetRole: "",
+            seniorityLevel: "",
+            interviewType: "",
+        });
+        setIsSubmitted(false);
+    };
+
+    const filledCount = Object.values(config).filter(Boolean).length;
+
+    if (isSubmitted) {
+        return (
+            <Card className="glass-strong rounded-2xl border-purple-500/20 glow-primary animate-fade-in">
+                <CardContent className="p-8 text-center">
+                    <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-gradient-to-br from-green-500/20 to-emerald-500/20 flex items-center justify-center border border-green-500/30">
+                        <svg className="w-10 h-10 text-green-400" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <h3 className="text-2xl font-bold text-foreground mb-2">Session Configured!</h3>
+                    <p className="text-muted-foreground mb-6">
+                        Your{" "}
+                        <span className="text-purple-400 font-medium">
+                            {INTERVIEW_TYPE_OPTIONS.find((o) => o.value === config.interviewType)?.label}
+                        </span>{" "}
+                        interview for a{" "}
+                        <span className="text-purple-400 font-medium">
+                            {SENIORITY_OPTIONS.find((o) => o.value === config.seniorityLevel)?.label}
+                        </span>{" "}
+                        <span className="text-purple-400 font-medium">
+                            {ROLE_OPTIONS.find((o) => o.value === config.targetRole)?.label}
+                        </span>{" "}
+                        role at a{" "}
+                        <span className="text-purple-400 font-medium">
+                            {COMPANY_OPTIONS.find((o) => o.value === config.targetCompany)?.label}
+                        </span>{" "}
+                        company is ready.
+                    </p>
+                    <div className="flex gap-3 justify-center">
+                        <Button
+                            className="bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-500 hover:to-fuchsia-500 shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40 transition-all duration-300 px-6"
+                            disabled
+                        >
+                            🚀 Begin Interview (Coming Soon)
+                        </Button>
+                        <Button
+                            variant="outline"
+                            onClick={handleReset}
+                            className="border-white/10 hover:border-white/20 hover:bg-white/5"
+                        >
+                            Reconfigure
+                        </Button>
+                    </div>
+                </CardContent>
+            </Card>
+        );
+    }
+
+    return (
+        <Card className="glass-strong rounded-2xl border-purple-500/10 hover:border-purple-500/20 transition-colors duration-500 overflow-hidden">
+            {/* Progress bar */}
+            <div className="h-1 bg-white/5">
+                <div
+                    className="h-full bg-gradient-to-r from-purple-500 to-fuchsia-500 transition-all duration-500 ease-out"
+                    style={{ width: `${(filledCount / 4) * 100}%` }}
+                />
+            </div>
+
+            <CardHeader className="pb-4">
+                <div className="flex items-center justify-between">
+                    <div>
+                        <CardTitle className="text-xl font-bold text-foreground flex items-center gap-2">
+                            <span className="text-2xl">⚡</span>
+                            Configure Your Interview Session
+                        </CardTitle>
+                        <p className="text-sm text-muted-foreground mt-1">
+                            Customize your mock interview to match your target position
+                        </p>
+                    </div>
+                    <Badge
+                        variant="outline"
+                        className={`transition-all duration-300 ${filledCount === 4
+                                ? "border-green-500/40 text-green-400 bg-green-500/10"
+                                : "border-white/10 text-muted-foreground"
+                            }`}
+                    >
+                        {filledCount}/4 fields
+                    </Badge>
+                </div>
+            </CardHeader>
+
+            <Separator className="bg-white/5" />
+
+            <CardContent className="p-6 space-y-6">
+                {/* Target Company */}
+                <div className="space-y-2 animate-fade-in">
+                    <Label className="text-sm font-medium text-foreground flex items-center gap-2">
+                        🏢 Target Company Type
+                    </Label>
+                    <Select
+                        value={config.targetCompany}
+                        onValueChange={(value) =>
+                            setConfig({ ...config, targetCompany: value })
+                        }
+                    >
+                        <SelectTrigger
+                            className="h-12 bg-white/[0.03] border-white/10 hover:border-purple-500/30 focus:border-purple-500/50 transition-colors rounded-xl"
+                            id="target-company"
+                        >
+                            <SelectValue placeholder="Select company type..." />
+                        </SelectTrigger>
+                        <SelectContent className="glass-strong border-white/10 rounded-xl">
+                            {COMPANY_OPTIONS.map((option) => (
+                                <SelectItem
+                                    key={option.value}
+                                    value={option.value}
+                                    className="rounded-lg focus:bg-purple-500/10 cursor-pointer"
+                                >
+                                    <div>
+                                        <div className="font-medium">{option.label}</div>
+                                        <div className="text-xs text-muted-foreground">
+                                            {option.desc}
+                                        </div>
+                                    </div>
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+
+                {/* Target Role */}
+                <div className="space-y-2 animate-fade-in animation-delay-200">
+                    <Label className="text-sm font-medium text-foreground flex items-center gap-2">
+                        👨‍💻 Target Role
+                    </Label>
+                    <Select
+                        value={config.targetRole}
+                        onValueChange={(value) =>
+                            setConfig({ ...config, targetRole: value })
+                        }
+                    >
+                        <SelectTrigger
+                            className="h-12 bg-white/[0.03] border-white/10 hover:border-purple-500/30 focus:border-purple-500/50 transition-colors rounded-xl"
+                            id="target-role"
+                        >
+                            <SelectValue placeholder="Select target role..." />
+                        </SelectTrigger>
+                        <SelectContent className="glass-strong border-white/10 rounded-xl">
+                            {ROLE_OPTIONS.map((option) => (
+                                <SelectItem
+                                    key={option.value}
+                                    value={option.value}
+                                    className="rounded-lg focus:bg-purple-500/10 cursor-pointer"
+                                >
+                                    <div className="flex items-center gap-2">
+                                        <span>{option.icon}</span>
+                                        <span className="font-medium">{option.label}</span>
+                                    </div>
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+
+                {/* Seniority Level - Visual Selector */}
+                <div className="space-y-3 animate-fade-in animation-delay-400">
+                    <Label className="text-sm font-medium text-foreground flex items-center gap-2">
+                        📈 Seniority Level
+                    </Label>
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                        {SENIORITY_OPTIONS.map((option) => (
+                            <button
+                                key={option.value}
+                                type="button"
+                                onClick={() =>
+                                    setConfig({ ...config, seniorityLevel: option.value })
+                                }
+                                className={`px-3 py-2.5 rounded-xl text-sm font-medium border transition-all duration-300 cursor-pointer ${config.seniorityLevel === option.value
+                                        ? `${option.color} scale-[1.02] shadow-lg`
+                                        : "border-white/10 text-muted-foreground hover:border-white/20 hover:bg-white/5"
+                                    }`}
+                            >
+                                {option.label}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Interview Type - Card Selector */}
+                <div className="space-y-3 animate-fade-in animation-delay-600">
+                    <Label className="text-sm font-medium text-foreground flex items-center gap-2">
+                        🎙️ Interview Type
+                    </Label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {INTERVIEW_TYPE_OPTIONS.map((option) => (
+                            <button
+                                key={option.value}
+                                type="button"
+                                onClick={() =>
+                                    setConfig({ ...config, interviewType: option.value })
+                                }
+                                className={`p-4 rounded-xl text-left border transition-all duration-300 cursor-pointer group ${config.interviewType === option.value
+                                        ? "border-purple-500/40 bg-purple-500/10 shadow-lg shadow-purple-500/10"
+                                        : "border-white/10 hover:border-white/20 hover:bg-white/5"
+                                    }`}
+                            >
+                                <div className="flex items-start gap-3">
+                                    <span className="text-2xl group-hover:scale-110 transition-transform duration-300">
+                                        {option.icon}
+                                    </span>
+                                    <div>
+                                        <div className="font-semibold text-foreground">
+                                            {option.label}
+                                        </div>
+                                        <div className="text-xs text-muted-foreground mt-0.5">
+                                            {option.desc}
+                                        </div>
+                                    </div>
+                                </div>
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                <Separator className="bg-white/5" />
+
+                {/* Submit */}
+                <div className="flex items-center justify-between">
+                    <p className="text-xs text-muted-foreground">
+                        {isValid
+                            ? "✅ All fields configured — ready to launch!"
+                            : `⚠️ Please fill ${4 - filledCount} more field${4 - filledCount > 1 ? "s" : ""}`}
+                    </p>
+                    <Button
+                        onClick={handleSubmit}
+                        disabled={!isValid || isLoading}
+                        className={`px-6 rounded-xl font-semibold transition-all duration-300 ${isValid
+                                ? "bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-500 hover:to-fuchsia-500 shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40 hover:scale-[1.02]"
+                                : "bg-white/5 text-muted-foreground cursor-not-allowed"
+                            }`}
+                    >
+                        {isLoading ? (
+                            <span className="flex items-center gap-2">
+                                <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
+                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                                </svg>
+                                Preparing...
+                            </span>
+                        ) : (
+                            "🚀 Start Interview"
+                        )}
+                    </Button>
+                </div>
+            </CardContent>
+        </Card>
+    );
+}
