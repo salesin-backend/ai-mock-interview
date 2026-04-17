@@ -41,15 +41,35 @@ export function Navbar() {
                         <Link
                             href="/dashboard"
                             className={`text-sm font-medium transition-colors duration-200 ${pathname === "/dashboard"
-                                    ? "text-purple-400"
-                                    : "text-muted-foreground hover:text-foreground"
+                                ? "text-purple-400"
+                                : "text-muted-foreground hover:text-foreground"
                                 }`}
                         >
                             Dashboard
                         </Link>
+                        <Link
+                            href="/pricing"
+                            className={`text-sm font-medium transition-colors duration-200 ${pathname === "/pricing"
+                                ? "text-purple-400"
+                                : "text-muted-foreground hover:text-foreground"
+                                }`}
+                        >
+                            Pricing
+                        </Link>
 
                         <SignedIn>
+                            <Link
+                                href="/dashboard/profile"
+                                className={`text-sm font-medium transition-colors duration-200 ${pathname === "/dashboard/profile"
+                                    ? "text-purple-400"
+                                    : "text-muted-foreground hover:text-foreground"
+                                    }`}
+                            >
+                                Profile
+                            </Link>
                             <UserButton
+                                userProfileMode="navigation"
+                                userProfileUrl="/dashboard/profile"
                                 afterSignOutUrl="/"
                                 appearance={{
                                     elements: {
@@ -96,15 +116,39 @@ export function Navbar() {
                                 href="/dashboard"
                                 onClick={() => setMobileOpen(false)}
                                 className={`text-sm font-medium px-3 py-2 rounded-lg transition-colors ${pathname === "/dashboard"
-                                        ? "text-purple-400 bg-purple-500/10"
-                                        : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+                                    ? "text-purple-400 bg-purple-500/10"
+                                    : "text-muted-foreground hover:text-foreground hover:bg-white/5"
                                     }`}
                             >
                                 Dashboard
                             </Link>
+                            <Link
+                                href="/pricing"
+                                onClick={() => setMobileOpen(false)}
+                                className={`text-sm font-medium px-3 py-2 rounded-lg transition-colors ${pathname === "/pricing"
+                                    ? "text-purple-400 bg-purple-500/10"
+                                    : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+                                    }`}
+                            >
+                                Pricing
+                            </Link>
                             <div className="px-3 pt-2">
                                 <SignedIn>
-                                    <UserButton afterSignOutUrl="/" />
+                                    <Link
+                                        href="/dashboard/profile"
+                                        onClick={() => setMobileOpen(false)}
+                                        className={`text-sm font-medium px-3 py-2 rounded-lg transition-colors block mb-4 -mx-3 ${pathname === "/dashboard/profile"
+                                            ? "text-purple-400 bg-purple-500/10"
+                                            : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+                                            }`}
+                                    >
+                                        Profile Settings
+                                    </Link>
+                                    <UserButton
+                                        userProfileMode="navigation"
+                                        userProfileUrl="/dashboard/profile"
+                                        afterSignOutUrl="/"
+                                    />
                                 </SignedIn>
                                 <SignedOut>
                                     <SignInButton mode="modal">

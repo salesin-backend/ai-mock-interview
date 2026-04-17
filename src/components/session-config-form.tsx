@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
     Select,
     SelectContent,
@@ -19,6 +20,8 @@ interface SessionConfig {
     targetRole: string;
     seniorityLevel: string;
     interviewType: string;
+    jobDescription: string;
+    resumeFile: File | null;
 }
 
 const COMPANY_OPTIONS = [
@@ -48,15 +51,15 @@ const SENIORITY_OPTIONS = [
 const INTERVIEW_TYPE_OPTIONS = [
     {
         value: "technical",
-        label: "Technical Coding",
-        desc: "DSA, system design, and live coding challenges",
+        label: "Vibe-Coding IDE",
+        desc: "DSA, live coding, and AI fluency assessment in a real IDE",
         icon: "💻",
     },
     {
-        value: "behavioral",
-        label: "HR Behavioral",
-        desc: "Situational questions, culture fit, leadership",
-        icon: "🗣️",
+        value: "system-design",
+        label: "System Design",
+        desc: "Architecture, CAP theorem, and scaling strategies on a whiteboard",
+        icon: "📐",
     },
 ];
 
@@ -66,23 +69,86 @@ export function SessionConfigForm() {
         targetRole: "",
         seniorityLevel: "",
         interviewType: "",
+        jobDescription: "",
+        resumeFile: null,
     });
     const [isSubmitted, setIsSubmitted] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
+    const [createdSessionId, setCreatedSessionId] = useState<string | null>(null);
 
     const isValid =
         config.targetCompany &&
         config.targetRole &&
         config.seniorityLevel &&
-        config.interviewType;
+        config.interviewType &&
+        config.jobDescription &&
+        config.resumeFile;
+
+    const router = useRouter();
 
     const handleSubmit = async () => {
         if (!isValid) return;
         setIsLoading(true);
-        // Simulate processing
-        await new Promise((resolve) => setTimeout(resolve, 1500));
+
+        try {
+            // Parse resume
+            const formData = new FormData();
+            formData.append("resume", config.resumeFile as Blob);
+            const res = await fetch("/api/parse-resume", { method: "POST", body: formData });
+
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                throw new Error(errData.details || errData.error || "Failed to parse resume");
+            }
+            const data = await res.json();
+            const rawResumeText = data.text || "";
+
+            // Create Supabase Session through API
+            const sessionRes = await fetch("/api/sessions", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    targetCompany: config.targetCompany,
+                    targetRole: config.targetRole,
+                    seniorityLevel: config.seniorityLevel,
+                    interviewType: config.interviewType,
+                    jobDescription: config.jobDescription,
+                    resumeText: rawResumeText
+                })
+            });
+
+            if (sessionRes.status === 402 || sessionRes.status === 429) {
+                const data = await sessionRes.json();
+                alert(`⚠️ ${data.message || data.error || "Please purchase more credits to continue."}`);
+                router.push("/pricing");
+                setIsLoading(false);
+                return;
+            }
+
+            if (!sessionRes.ok) throw new Error("Failed to create session document in Supabase");
+            const sessionData = await sessionRes.json();
+            setCreatedSessionId(sessionData.sessionId);
+
+            // Clean up old session storage fallbacks inside form (since we are moving to DB)
+            sessionStorage.removeItem("ai_interview_resume");
+            sessionStorage.removeItem("ai_interview_jd");
+
+        } catch (e: any) {
+            console.error("Session configuration error:", e);
+        }
+
         setIsSubmitted(true);
         setIsLoading(false);
+    };
+
+    const handleBeginInterview = () => {
+        const roomId = createdSessionId || "demo-room";
+        if (config.interviewType === "system-design") {
+            router.push(`/system-design/${roomId}`);
+        } else {
+            // Default: Vibe-Coding IDE (technical)
+            router.push(`/interview/${roomId}`);
+        }
     };
 
     const handleReset = () => {
@@ -91,11 +157,28 @@ export function SessionConfigForm() {
             targetRole: "",
             seniorityLevel: "",
             interviewType: "",
+            jobDescription: "",
+            resumeFile: null,
         });
         setIsSubmitted(false);
     };
 
     const filledCount = Object.values(config).filter(Boolean).length;
+
+    const handleFillDemoData = (e: React.MouseEvent) => {
+        e.preventDefault();
+        const demoText = "John Doe\nSenior Backend Engineer\n\nEXPERIENCE\nSoftware Engineer at Acme Corp (2020 - Present)\n- Engineered a high-throughput microservice in Node.js for 'Project Xylophone'.\n- Successfully reduced database query latency by 40% using Redis caching.\n- Expert in handling memory leaks under high concurrency scenarios.\n- Integrated an experimental quantum-resistant hashing algorithm.";
+        const blob = new Blob([demoText], { type: "text/plain" });
+        const dummyFile = new File([blob], "dummy_resume.txt", { type: "text/plain" });
+        setConfig({
+            targetCompany: "faang",
+            targetRole: "backend",
+            seniorityLevel: "senior",
+            interviewType: "panel",
+            jobDescription: "We are looking for a highly scalable backend engineer to build our new messaging platform using Node.js and Redis. High concurrency and memory management are critical.",
+            resumeFile: dummyFile
+        });
+    };
 
     if (isSubmitted) {
         return (
@@ -128,9 +211,9 @@ export function SessionConfigForm() {
                     <div className="flex gap-3 justify-center">
                         <Button
                             className="bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-500 hover:to-fuchsia-500 shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40 transition-all duration-300 px-6"
-                            disabled
+                            onClick={handleBeginInterview}
                         >
-                            🚀 Begin Interview (Coming Soon)
+                            🚀 Begin Interview
                         </Button>
                         <Button
                             variant="outline"
@@ -151,7 +234,7 @@ export function SessionConfigForm() {
             <div className="h-1 bg-white/5">
                 <div
                     className="h-full bg-gradient-to-r from-purple-500 to-fuchsia-500 transition-all duration-500 ease-out"
-                    style={{ width: `${(filledCount / 4) * 100}%` }}
+                    style={{ width: `${(filledCount / 6) * 100}%` }}
                 />
             </div>
 
@@ -166,15 +249,25 @@ export function SessionConfigForm() {
                             Customize your mock interview to match your target position
                         </p>
                     </div>
-                    <Badge
-                        variant="outline"
-                        className={`transition-all duration-300 ${filledCount === 4
+                    <div className="flex gap-2 items-center">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handleFillDemoData}
+                            className="border-purple-500/30 text-purple-400 hover:bg-purple-500/20"
+                        >
+                            🚀 Quick Demo
+                        </Button>
+                        <Badge
+                            variant="outline"
+                            className={`transition-all duration-300 ${filledCount === 6
                                 ? "border-green-500/40 text-green-400 bg-green-500/10"
                                 : "border-white/10 text-muted-foreground"
-                            }`}
-                    >
-                        {filledCount}/4 fields
-                    </Badge>
+                                }`}
+                        >
+                            {filledCount}/6 fields
+                        </Badge>
+                    </div>
                 </div>
             </CardHeader>
 
@@ -251,6 +344,36 @@ export function SessionConfigForm() {
                     </Select>
                 </div>
 
+                {/* Target Job Description */}
+                <div className="space-y-2 animate-fade-in animation-delay-300">
+                    <Label className="text-sm font-medium text-foreground flex items-center gap-2">
+                        📄 Target Job Description
+                    </Label>
+                    <textarea
+                        value={config.jobDescription}
+                        onChange={(e) => setConfig({ ...config, jobDescription: e.target.value })}
+                        placeholder="Paste the job description here (e.g., 'We are looking for a backend engineer with Node.js experience...')"
+                        className="w-full h-24 bg-white/[0.03] border border-white/10 hover:border-purple-500/30 focus:border-purple-500/50 transition-colors rounded-xl p-3 text-sm text-foreground focus:outline-none resize-none"
+                    />
+                </div>
+
+                {/* Resume Upload */}
+                <div className="space-y-2 animate-fade-in animation-delay-400">
+                    <Label className="text-sm font-medium text-foreground flex items-center gap-2">
+                        📎 Upload Resume (PDF/TXT)
+                    </Label>
+                    <input
+                        type="file"
+                        accept=".pdf,.txt"
+                        onChange={(e) => {
+                            if (e.target.files && e.target.files.length > 0) {
+                                setConfig({ ...config, resumeFile: e.target.files[0] });
+                            }
+                        }}
+                        className="w-full bg-white/[0.03] border border-white/10 hover:border-purple-500/30 focus:border-purple-500/50 transition-colors rounded-xl px-3 py-2 text-sm text-foreground file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-purple-500/10 file:text-purple-400 hover:file:bg-purple-500/20"
+                    />
+                </div>
+
                 {/* Seniority Level - Visual Selector */}
                 <div className="space-y-3 animate-fade-in animation-delay-400">
                     <Label className="text-sm font-medium text-foreground flex items-center gap-2">
@@ -265,8 +388,8 @@ export function SessionConfigForm() {
                                     setConfig({ ...config, seniorityLevel: option.value })
                                 }
                                 className={`px-3 py-2.5 rounded-xl text-sm font-medium border transition-all duration-300 cursor-pointer ${config.seniorityLevel === option.value
-                                        ? `${option.color} scale-[1.02] shadow-lg`
-                                        : "border-white/10 text-muted-foreground hover:border-white/20 hover:bg-white/5"
+                                    ? `${option.color} scale-[1.02] shadow-lg`
+                                    : "border-white/10 text-muted-foreground hover:border-white/20 hover:bg-white/5"
                                     }`}
                             >
                                 {option.label}
@@ -289,8 +412,8 @@ export function SessionConfigForm() {
                                     setConfig({ ...config, interviewType: option.value })
                                 }
                                 className={`p-4 rounded-xl text-left border transition-all duration-300 cursor-pointer group ${config.interviewType === option.value
-                                        ? "border-purple-500/40 bg-purple-500/10 shadow-lg shadow-purple-500/10"
-                                        : "border-white/10 hover:border-white/20 hover:bg-white/5"
+                                    ? "border-purple-500/40 bg-purple-500/10 shadow-lg shadow-purple-500/10"
+                                    : "border-white/10 hover:border-white/20 hover:bg-white/5"
                                     }`}
                             >
                                 <div className="flex items-start gap-3">
@@ -318,14 +441,14 @@ export function SessionConfigForm() {
                     <p className="text-xs text-muted-foreground">
                         {isValid
                             ? "✅ All fields configured — ready to launch!"
-                            : `⚠️ Please fill ${4 - filledCount} more field${4 - filledCount > 1 ? "s" : ""}`}
+                            : `⚠️ Please fill ${6 - filledCount} more field${6 - filledCount > 1 ? "s" : ""}`}
                     </p>
                     <Button
                         onClick={handleSubmit}
                         disabled={!isValid || isLoading}
                         className={`px-6 rounded-xl font-semibold transition-all duration-300 ${isValid
-                                ? "bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-500 hover:to-fuchsia-500 shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40 hover:scale-[1.02]"
-                                : "bg-white/5 text-muted-foreground cursor-not-allowed"
+                            ? "bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-500 hover:to-fuchsia-500 shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40 hover:scale-[1.02]"
+                            : "bg-white/5 text-muted-foreground cursor-not-allowed"
                             }`}
                     >
                         {isLoading ? (
